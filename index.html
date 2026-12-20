@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Song 2026</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, sans-serif;
+      color: #fff9e9;
+      background: radial-gradient(ellipse at top, #285c47, #102e25 65%);
+    }
+
+    main {
+      width: min(100%, 480px);
+      padding: clamp(24px, 7vw, 48px);
+      text-align: center;
+      background: #173d31;
+      border: 1px solid #658272;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px #081d1690;
+    }
+
+    .decoration {
+      color: #eac879;
+      font-size: 3rem;
+      line-height: 1;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-family: Georgia, serif;
+      font-size: clamp(2rem, 7vw, 3rem);
+      font-weight: normal;
+      line-height: 1.1;
+      margin: 0 0 12px;
+    }
+
+    h1 span {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.55em;
+      color: #eac879;
+      letter-spacing: 0.13em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 32px;
+    }
+
+    button {
+      flex: 1 0 85px;
+      min-height: 56px;
+      padding: 12px;
+      font: inherit;
+      font-weight: 600;
+      color: #fff9e9;
+      background: #285647;
+      border: 1px solid #789a85;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    #play:not(:disabled) {
+      color: #173d31;
+      background: #eac879;
+      border-color: #eac879;
+    }
+
+    button:not(:disabled):hover { filter: brightness(1.16); }
+    button:not(:disabled):active { transform: translateY(1px); }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button:focus-visible {
+      outline: 3px solid #fff9e9;
+      outline-offset: 4px;
+    }
+
+    button span {
+      display: block;
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    .progress {
+      margin-top: 24px;
+      text-align: left;
+      color: #d4e3d9;
+      font-size: 0.9rem;
+    }
+
+    .progress progress {
+      display: block;
+      width: 100%;
+      height: 10px;
+      margin: 8px 0;
+      accent-color: #eac879;
+    }
+
+    .progress-times {
+      display: flex;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #status {
+      color: #d4e3d9;
+      min-height: 1.5em;
+      margin: 22px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="decoration" aria-hidden="true">✦ ❄ ✦</div>
+    <h1>Christmas Song <span>2026</span></h1>
+
+    <audio id="song" src="./Christmas%20song.mp3" preload="metadata"></audio>
+
+    <div class="controls">
+      <button id="play" type="button"><span aria-hidden="true">▶</span>Play</button>
+      <button id="pause" type="button" disabled><span aria-hidden="true">Ⅱ</span>Pause</button>
+      <button id="stop" type="button"><span aria-hidden="true">■</span>Stop</button>
+    </div>
+
+    <div class="progress">
+      <label for="song-progress">Playback progress</label>
+      <progress id="song-progress" value="0" max="1">0%</progress>
+      <div class="progress-times">
+        <span id="elapsed">0:00</span>
+        <span id="duration">--:--</span>
+      </div>
+    </div>
+
+    <p id="status" role="status">Ready to play</p>
+  </main>
+
+  <script>
+    const song = document.getElementById('song');
+    const status = document.getElementById('status');
+    const play = document.getElementById('play');
+    const pause = document.getElementById('pause');
+    const progress = document.getElementById('song-progress');
+    const elapsed = document.getElementById('elapsed');
+    const duration = document.getElementById('duration');
+
+    function formatTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const remainingSeconds = Math.floor(seconds % 60);
+      return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+    }
+
+    function updateProgress() {
+      const hasDuration = Number.isFinite(song.duration) && song.duration > 0;
+      progress.max = hasDuration ? song.duration : 1;
+      progress.value = hasDuration ? song.currentTime : 0;
+      elapsed.textContent = formatTime(song.currentTime);
+      duration.textContent = hasDuration ? formatTime(song.duration) : '--:--';
+    }
+
+    function updateControls() {
+      play.disabled = !song.paused;
+      pause.disabled = song.paused;
+    }
+
+    play.addEventListener('click', async () => {
+      try {
+        await song.play();
+      } catch (error) {
+        updateControls();
+        if (error.name !== 'AbortError') {
+          status.textContent = 'Unable to play. Check the MP3 file.';
+        }
+      }
+    });
+
+    pause.addEventListener('click', () => {
+      song.pause();
+      status.textContent = 'Paused';
+    });
+
+    document.getElementById('stop').addEventListener('click', () => {
+      song.pause();
+      song.currentTime = 0;
+      updateProgress();
+      status.textContent = 'Stopped';
+    });
+
+    song.addEventListener('play', updateControls);
+    song.addEventListener('pause', updateControls);
+    song.addEventListener('loadedmetadata', updateProgress);
+    song.addEventListener('durationchange', updateProgress);
+    song.addEventListener('timeupdate', updateProgress);
+    song.addEventListener('seeked', updateProgress);
+
+    song.addEventListener('playing', () => {
+      status.textContent = 'Playing';
+    });
+
+    song.addEventListener('ended', () => {
+      song.currentTime = 0;
+      updateProgress();
+      updateControls();
+      status.textContent = 'Ready to play again';
+    });
+
+    song.addEventListener('error', () => {
+      status.textContent = 'Unable to load Christmas song.mp3';
+    });
+  </script>
+</body>
+</html>
